@@ -182,7 +182,7 @@ export const SupabaseSetupModal: React.FC<SupabaseSetupModalProps> = ({ isOpen, 
 -- 1. profiles (id, email, full_name, role, status)
 -- 2. income_records (id, date, source, client_project, amount, description, recorded_by)
 -- 3. expense_records (id, date, category, description, amount, recorded_by)
--- 4. daily_post_counts (id, date, designer_id, designer_name, completed_posts, notes)
+-- 4. daily_post_counts (id, date, designer_id, designer_name, completed_posts, completed_videos, notes)
 -- 5. company_settings
 --
 -- Includes RLS policies ensuring Designers only see their own daily post counts.`}

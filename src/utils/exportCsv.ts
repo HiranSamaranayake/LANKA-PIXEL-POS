@@ -50,6 +50,7 @@ export function exportMonthlyReportCsv(
   const totalExpenses = monthExpenses.reduce((acc, curr) => acc + curr.amount, 0);
   const operationalNet = totalIncome - totalExpenses;
   const totalCompletedPosts = monthPosts.reduce((acc, curr) => acc + curr.completed_posts, 0);
+  const totalCompletedVideos = monthPosts.reduce((acc, curr) => acc + (curr.completed_videos ?? 0), 0);
 
   // Collect unique dates sorted chronologically descending
   const allDatesSet = new Set<string>();
@@ -73,9 +74,10 @@ export function exportMonthlyReportCsv(
     ['Total Operational Expenses (Rs.)', totalExpenses],
     ['Operational Net (Rs.)', operationalNet],
     ['Total Completed Posts', totalCompletedPosts],
+    ['Total Completed Videos', totalCompletedVideos],
     ['Accounting Formula', 'Operational Net = Total Income - Total Expenses'],
     [''],
-    ['DAILY OPERATIONAL BREAKDOWN', '', '', '', ''],
+    ['DAILY OPERATIONAL BREAKDOWN', '', '', '', '', '', ''],
     [
       'Date (YYYY-MM-DD)',
       'Date (Formatted)',
@@ -83,6 +85,7 @@ export function exportMonthlyReportCsv(
       'Daily Expenses (Rs.)',
       'Daily Operational Net (Rs.)',
       'Completed Posts',
+      'Completed Videos',
     ],
   ];
 
@@ -97,6 +100,9 @@ export function exportMonthlyReportCsv(
     const dayPosts = monthPosts
       .filter((p) => p.date === dateStr)
       .reduce((acc, curr) => acc + curr.completed_posts, 0);
+    const dayVideos = monthPosts
+      .filter((p) => p.date === dateStr)
+      .reduce((acc, curr) => acc + (curr.completed_videos ?? 0), 0);
 
     rows.push([
       dateStr,
@@ -105,6 +111,7 @@ export function exportMonthlyReportCsv(
       dayExp,
       dayNet,
       dayPosts,
+      dayVideos,
     ]);
   });
 
@@ -116,6 +123,7 @@ export function exportMonthlyReportCsv(
     totalExpenses,
     operationalNet,
     totalCompletedPosts,
+    totalCompletedVideos,
   ]);
   rows.push(['']);
   rows.push([

@@ -349,6 +349,7 @@ export function generateProfessionalReportPdf(params: {
   const totalExpenses = monthExpenses.reduce((acc, curr) => acc + curr.amount, 0);
   const operationalNet = totalIncome - totalExpenses;
   const totalPosts = monthPosts.reduce((acc, curr) => acc + curr.completed_posts, 0);
+  const totalVideos = monthPosts.reduce((acc, curr) => acc + (curr.completed_videos ?? 0), 0);
 
   // Determine Titles and Filename
   let reportTitle = 'Monthly Financial Performance Statement';
@@ -365,7 +366,7 @@ export function generateProfessionalReportPdf(params: {
     filename = `LankaPixel_Expense_Report_${selectedMonth}.pdf`;
   } else if (reportType === 'designer') {
     reportTitle = 'Creative Studio Designer Productivity Report';
-    reportSubtitle = 'Daily Graphic Post Deliverables & Output Intelligence';
+    reportSubtitle = 'Daily Graphic Post & Video Deliverables Output Intelligence';
     filename = `LankaPixel_Designer_Productivity_Report_${selectedMonth}.pdf`;
   }
 
@@ -493,8 +494,8 @@ export function generateProfessionalReportPdf(params: {
         accentColor: operationalNet >= 0 ? [37, 99, 235] : [239, 68, 68],
       },
       {
-        title: 'COMPLETED GRAPHICS',
-        value: `${totalPosts} Posts`,
+        title: 'POSTS & VIDEOS',
+        value: `${totalPosts} P / ${totalVideos} V`,
         subtext: 'Studio deliverables',
         accentColor: [59, 130, 246], // Blue
       },
@@ -545,25 +546,24 @@ export function generateProfessionalReportPdf(params: {
     ];
   } else if (reportType === 'designer') {
     const uniqueDesigners = new Set(monthPosts.map((p) => p.designer_name)).size;
-    const avgPostsPerDesigner = uniqueDesigners > 0 ? (totalPosts / uniqueDesigners).toFixed(1) : '0';
     summaryCards = [
       {
         title: 'TOTAL COMPLETED POSTS',
         value: `${totalPosts} Posts`,
-        subtext: 'Creative graphic deliverables',
+        subtext: 'Graphic post deliverables',
         accentColor: [37, 99, 235],
+      },
+      {
+        title: 'TOTAL COMPLETED VIDEOS',
+        value: `${totalVideos} Videos`,
+        subtext: 'Video / reel deliverables',
+        accentColor: [124, 58, 237],
       },
       {
         title: 'ACTIVE DESIGNERS',
         value: `${uniqueDesigners} Creators`,
         subtext: 'Publishing team members',
         accentColor: [16, 185, 129],
-      },
-      {
-        title: 'AVERAGE OUTPUT / CREATOR',
-        value: `${avgPostsPerDesigner} Posts`,
-        subtext: 'Deliverables per creator',
-        accentColor: [59, 130, 246],
       },
     ];
   }
@@ -633,12 +633,13 @@ export function generateProfessionalReportPdf(params: {
 
   if (reportType === 'monthly') {
     columns = [
-      { header: 'Date', width: 70, align: 'left' },
-      { header: 'Day of Week', width: 75, align: 'left' },
-      { header: 'Daily Income (Rs.)', width: 105, align: 'right' },
-      { header: 'Daily Expenses (Rs.)', width: 105, align: 'right' },
-      { header: 'Operational Net (Rs.)', width: 105, align: 'right' },
-      { header: 'Posts', width: 55.28, align: 'center' },
+      { header: 'Date', width: 65, align: 'left' },
+      { header: 'Day', width: 50, align: 'left' },
+      { header: 'Daily Income (Rs.)', width: 95, align: 'right' },
+      { header: 'Daily Expenses (Rs.)', width: 95, align: 'right' },
+      { header: 'Operational Net (Rs.)', width: 95, align: 'right' },
+      { header: 'Posts', width: 57.64, align: 'center' },
+      { header: 'Videos', width: 57.64, align: 'center' },
     ];
 
     // Collect dates
@@ -659,6 +660,9 @@ export function generateProfessionalReportPdf(params: {
       const dayPosts = monthPosts
         .filter((p) => p.date === dateStr)
         .reduce((acc, curr) => acc + curr.completed_posts, 0);
+      const dayVideos = monthPosts
+        .filter((p) => p.date === dateStr)
+        .reduce((acc, curr) => acc + (curr.completed_videos ?? 0), 0);
 
       const d = new Date(dateStr);
       const dayName = isNaN(d.getTime())
@@ -672,6 +676,7 @@ export function generateProfessionalReportPdf(params: {
         dayExp > 0 ? formatLKR(dayExp) : 'Rs. 0',
         formatLKR(dayNet),
         dayPosts > 0 ? `${dayPosts}` : '-',
+        dayVideos > 0 ? `${dayVideos}` : '-',
       ];
     });
 
@@ -682,6 +687,7 @@ export function generateProfessionalReportPdf(params: {
       formatLKR(totalExpenses),
       formatLKR(operationalNet),
       `${totalPosts}`,
+      `${totalVideos}`,
     ];
   } else if (reportType === 'income') {
     columns = [
@@ -733,23 +739,26 @@ export function generateProfessionalReportPdf(params: {
     ];
   } else if (reportType === 'designer') {
     columns = [
-      { header: 'Date', width: 80, align: 'left' },
-      { header: 'Designer Name', width: 160, align: 'left' },
-      { header: 'Completed Graphic Posts', width: 115, align: 'center' },
-      { header: 'Notes / Assignment Details', width: 160.28, align: 'left' },
+      { header: 'Date', width: 75, align: 'left' },
+      { header: 'Designer Name', width: 140, align: 'left' },
+      { header: 'Posts', width: 75, align: 'center' },
+      { header: 'Videos', width: 75, align: 'center' },
+      { header: 'Notes / Assignment Details', width: 150.28, align: 'left' },
     ];
 
     tableRows = monthPosts.map((item) => [
       formatDate(item.date),
       item.designer_name,
       `${item.completed_posts} posts`,
+      `${item.completed_videos ?? 0} videos`,
       item.notes || 'Routine daily schedule',
     ]);
 
     totalRow = [
-      'STUDIO OUTPUT TOTAL',
+      'STUDIO TOTAL',
       `${monthPosts.length} Logs`,
       `${totalPosts} posts`,
+      `${totalVideos} videos`,
       '',
     ];
   }

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { PlusCircle, Search, Edit2, Trash2, Calendar, FileText, User } from 'lucide-react';
+import { PlusCircle, Search, Edit2, Trash2, Calendar, FileText, User, Video } from 'lucide-react';
 import type { DailyPostCount, UserProfile, UserRole } from '../../types';
 import { formatDate, getColomboToday, getCurrentMonthString } from '../../utils/formatters';
 import { useAuth } from '../../context/AuthContext';
@@ -43,25 +43,36 @@ export const DailyPostCountView: React.FC<DailyPostCountViewProps> = ({
   const activeDate = filterDate || todayStr;
 
   // 1. Calculate each designer's daily total for active date
-  const designerDailyTotals: Record<string, number> = {};
+  const designerDailyTotals: Record<string, { posts: number; videos: number }> = {};
   permittedRecords
     .filter((p) => p.date === activeDate)
     .forEach((p) => {
-      designerDailyTotals[p.designer_name] =
-        (designerDailyTotals[p.designer_name] || 0) + p.completed_posts;
+      if (!designerDailyTotals[p.designer_name]) {
+        designerDailyTotals[p.designer_name] = { posts: 0, videos: 0 };
+      }
+      designerDailyTotals[p.designer_name].posts += p.completed_posts;
+      designerDailyTotals[p.designer_name].videos += p.completed_videos ?? 0;
     });
 
   const totalPostsOnActiveDate = Object.values(designerDailyTotals).reduce(
-    (acc, curr) => acc + curr,
+    (acc, curr) => acc + curr.posts,
+    0
+  );
+  const totalVideosOnActiveDate = Object.values(designerDailyTotals).reduce(
+    (acc, curr) => acc + curr.videos,
     0
   );
 
-  // 2. Calculate Total Posts for the current month
+  // 2. Calculate Total Posts & Videos for the current month
   const monthlyRecords = permittedRecords.filter((p) =>
     p.date.startsWith(currentMonthStr)
   );
   const totalPostsThisMonth = monthlyRecords.reduce(
     (acc, curr) => acc + curr.completed_posts,
+    0
+  );
+  const totalVideosThisMonth = monthlyRecords.reduce(
+    (acc, curr) => acc + (curr.completed_videos ?? 0),
     0
   );
 
@@ -77,18 +88,19 @@ export const DailyPostCountView: React.FC<DailyPostCountViewProps> = ({
   });
 
   const handleDeleteClick = (item: DailyPostCount) => {
+    const videos = item.completed_videos ?? 0;
     confirmDelete({
-      title: 'Delete Daily Post Count',
-      message: 'Are you sure you want to delete this daily post count entry? This action cannot be undone.',
-      itemName: `${item.designer_name} — ${item.completed_posts} Completed Posts`,
+      title: 'Delete Daily Output Count',
+      message: 'Are you sure you want to delete this daily post & video count entry? This action cannot be undone.',
+      itemName: `${item.designer_name} — ${item.completed_posts} Posts, ${videos} Videos`,
       itemDetails: `Date: ${formatDate(item.date)}${item.notes ? ` • Note: ${item.notes}` : ''}`,
       confirmText: 'Delete Entry',
       onConfirm: async () => {
         try {
           await onDeletePost(item.id);
-          showSuccess('Post count record deleted successfully.');
+          showSuccess('Post & video count record deleted successfully.');
         } catch {
-          showError('Unable to delete post count entry. Please try again.');
+          showError('Unable to delete entry. Please try again.');
           throw new Error('Delete failed');
         }
       },
@@ -101,30 +113,43 @@ export const DailyPostCountView: React.FC<DailyPostCountViewProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Active Date Total */}
         <div className="bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-2xs">
-          <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
+          <div className="flex items-center justify-between text-xs text-gray-500 mb-2">
             <span className="font-semibold">
-              {filterDate ? `Completed on ${formatDate(filterDate)}` : `Today's Completed Posts`}
+              {filterDate ? `Completed on ${formatDate(filterDate)}` : `Today's Completed Output`}
             </span>
-            <FileText className="h-4 w-4 text-[#2563EB]" />
+            <div className="flex items-center gap-1">
+              <FileText className="h-4 w-4 text-[#2563EB]" />
+              <Video className="h-4 w-4 text-violet-600" />
+            </div>
           </div>
-          <div className="text-2xl font-bold text-[#111827] mt-1">
-            {totalPostsOnActiveDate} <span className="text-sm font-normal text-gray-400">posts</span>
+          <div className="flex items-baseline gap-4 mt-1 flex-wrap">
+            <div className="text-2xl font-bold text-[#111827]">
+              {totalPostsOnActiveDate} <span className="text-xs font-medium text-blue-600">posts</span>
+            </div>
+            <div className="text-2xl font-bold text-[#111827]">
+              {totalVideosOnActiveDate} <span className="text-xs font-medium text-violet-600">videos</span>
+            </div>
           </div>
           <p className="text-[11px] text-gray-400 mt-1">
             {currentRole === 'Designer'
-              ? 'Your completed graphic posts'
-              : 'Studio-wide completed graphic posts'}
+              ? 'Your completed graphic posts & videos'
+              : 'Studio-wide completed posts & videos'}
           </p>
         </div>
 
         {/* Current Month Total */}
         <div className="bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-2xs">
-          <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
-            <span className="font-semibold">Current Month Completed Posts</span>
+          <div className="flex items-center justify-between text-xs text-gray-500 mb-2">
+            <span className="font-semibold">Current Month Output</span>
             <Calendar className="h-4 w-4 text-[#2563EB]" />
           </div>
-          <div className="text-2xl font-bold text-[#111827] mt-1">
-            {totalPostsThisMonth} <span className="text-sm font-normal text-gray-400">posts</span>
+          <div className="flex items-baseline gap-4 mt-1 flex-wrap">
+            <div className="text-2xl font-bold text-[#111827]">
+              {totalPostsThisMonth} <span className="text-xs font-medium text-blue-600">posts</span>
+            </div>
+            <div className="text-2xl font-bold text-[#111827]">
+              {totalVideosThisMonth} <span className="text-xs font-medium text-violet-600">videos</span>
+            </div>
           </div>
           <p className="text-[11px] text-gray-400 mt-1">
             MTD creative deliverable count
@@ -136,7 +161,7 @@ export const DailyPostCountView: React.FC<DailyPostCountViewProps> = ({
           <div>
             <h4 className="text-xs font-bold text-[#2563EB] mb-1">Log Daily Deliverables</h4>
             <p className="text-xs text-gray-600">
-              Enter verified completed graphic posts for the selected date.
+              Enter verified completed graphic posts and videos for the selected date.
             </p>
           </div>
           <button
@@ -144,7 +169,7 @@ export const DailyPostCountView: React.FC<DailyPostCountViewProps> = ({
             className="mt-3 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#60A5FA] hover:bg-blue-500 text-white font-bold text-xs transition-colors shadow-2xs w-full sm:w-auto self-stretch sm:self-start"
           >
             <PlusCircle className="h-4 w-4" />
-            <span>Log Daily Post Count</span>
+            <span>Log Posts & Videos</span>
           </button>
         </div>
       </div>
@@ -156,14 +181,17 @@ export const DailyPostCountView: React.FC<DailyPostCountViewProps> = ({
             Each Designer's Total for {formatDate(activeDate)}
           </h4>
           <div className="flex flex-wrap gap-2">
-            {Object.entries(designerDailyTotals).map(([name, count]) => (
+            {Object.entries(designerDailyTotals).map(([name, counts]) => (
               <div
                 key={name}
                 className="px-3 py-1.5 rounded-lg bg-gray-50 border border-[#E5E7EB] text-xs flex items-center gap-2"
               >
                 <span className="font-semibold text-[#111827]">{name}:</span>
                 <span className="px-2 py-0.5 rounded bg-[#EFF6FF] text-[#2563EB] font-bold">
-                  {count} posts
+                  {counts.posts} posts
+                </span>
+                <span className="px-2 py-0.5 rounded bg-violet-50 text-violet-700 font-bold">
+                  {counts.videos} videos
                 </span>
               </div>
             ))}
@@ -221,26 +249,34 @@ export const DailyPostCountView: React.FC<DailyPostCountViewProps> = ({
         </div>
       </div>
 
-      {/* Table of Daily Post Counts */}
+      {/* Table of Daily Post & Video Counts */}
       <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-2xs overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#E5E7EB] flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <FileText className="h-4 w-4 text-[#2563EB]" />
             <h4 className="text-xs font-bold text-[#111827] uppercase tracking-wider">
-              Daily Post Count History ({filteredList.length})
+              Daily Post & Video History ({filteredList.length})
             </h4>
           </div>
-          <div className="text-xs text-gray-500">
-            Total Completed Posts:{' '}
-            <span className="font-bold text-[#111827]">
-              {filteredList.reduce((acc, curr) => acc + curr.completed_posts, 0)} posts
+          <div className="text-xs text-gray-500 flex flex-wrap items-center gap-3">
+            <span>
+              Total Posts:{' '}
+              <span className="font-bold text-[#2563EB]">
+                {filteredList.reduce((acc, curr) => acc + curr.completed_posts, 0)}
+              </span>
+            </span>
+            <span>
+              Total Videos:{' '}
+              <span className="font-bold text-violet-700">
+                {filteredList.reduce((acc, curr) => acc + (curr.completed_videos ?? 0), 0)}
+              </span>
             </span>
           </div>
         </div>
 
         {filteredList.length === 0 ? (
           <div className="text-center py-12 text-xs text-gray-400">
-            No daily post count records found.
+            No daily post or video count records found.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -250,6 +286,7 @@ export const DailyPostCountView: React.FC<DailyPostCountViewProps> = ({
                   <th className="px-5 py-3">Date</th>
                   <th className="px-5 py-3">Designer</th>
                   <th className="px-5 py-3 text-center">Completed Posts</th>
+                  <th className="px-5 py-3 text-center">Completed Videos</th>
                   <th className="px-5 py-3">Client Projects / Notes</th>
                   <th className="px-5 py-3 text-right">Actions</th>
                 </tr>
@@ -269,6 +306,11 @@ export const DailyPostCountView: React.FC<DailyPostCountViewProps> = ({
                         {item.completed_posts} posts
                       </span>
                     </td>
+                    <td className="px-5 py-3 text-center whitespace-nowrap">
+                      <span className="inline-block px-3 py-1 rounded-full bg-violet-50 text-violet-700 font-bold">
+                        {item.completed_videos ?? 0} videos
+                      </span>
+                    </td>
                     <td className="px-5 py-3 text-gray-500 max-w-[280px]">
                       {item.notes || <span className="text-gray-300">—</span>}
                     </td>
@@ -277,7 +319,7 @@ export const DailyPostCountView: React.FC<DailyPostCountViewProps> = ({
                         <button
                           onClick={() => onEditPost(item)}
                           className="p-1 rounded text-gray-500 hover:text-blue-600 hover:bg-blue-50 transition-colors"
-                          title="Edit Post Count"
+                          title="Edit Post & Video Count"
                         >
                           <Edit2 className="h-3.5 w-3.5" />
                         </button>

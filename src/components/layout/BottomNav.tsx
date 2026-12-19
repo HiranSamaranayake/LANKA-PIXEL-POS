@@ -27,7 +27,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
     if (currentRole === 'Designer') {
       return [
         { id: 'dashboard' as NavigationModule, label: 'Dashboard', icon: LayoutDashboard },
-        { id: 'posts' as NavigationModule, label: 'My Posts', icon: FileText },
+        { id: 'posts' as NavigationModule, label: 'My Work', icon: FileText },
         { id: 'settings' as NavigationModule, label: 'Settings', icon: Settings },
       ];
     }

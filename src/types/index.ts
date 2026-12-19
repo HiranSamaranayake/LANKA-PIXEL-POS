@@ -53,6 +53,7 @@ export interface DailyPostCount {
   designer_id: string;
   designer_name: string;
   completed_posts: number;
+  completed_videos: number;
   notes?: string;
   created_at?: string;
 }

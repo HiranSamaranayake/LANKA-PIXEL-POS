@@ -9,6 +9,7 @@ import {
   AlertTriangle,
   Loader2,
   Users,
+  Video,
 } from 'lucide-react';
 import type { IncomeRecord, ExpenseRecord, DailyPostCount, UserRole } from '../../types';
 import { formatLKR, formatDate, formatMonth, getCurrentMonthString } from '../../utils/formatters';
@@ -45,6 +46,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
   const totalExpenses = monthExpenses.reduce((acc, curr) => acc + curr.amount, 0);
   const operationalNet = totalIncome - totalExpenses;
   const totalCompletedPosts = monthPosts.reduce((acc, curr) => acc + curr.completed_posts, 0);
+  const totalCompletedVideos = monthPosts.reduce((acc, curr) => acc + (curr.completed_videos ?? 0), 0);
 
   // Active dates for monthly breakdown
   const allDatesSet = new Set<string>();
@@ -69,7 +71,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
     },
     designer: {
       title: 'Creative Studio Designer Productivity Report',
-      subtitle: 'Daily Graphic Post Deliverables & Output Intelligence',
+      subtitle: 'Daily Graphic Post & Video Deliverables Output Intelligence',
     },
   };
 
@@ -251,13 +253,19 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
 
           <div className="bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-2xs">
             <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
-              <span className="font-semibold">Completed Posts</span>
+              <span className="font-semibold">Posts & Videos</span>
               <div className="p-1 rounded-md bg-[#EFF6FF] text-[#2563EB]">
                 <FileText className="h-4 w-4" />
               </div>
             </div>
-            <div className="text-2xl font-bold text-[#111827] mt-1">
-              {totalCompletedPosts} <span className="text-xs font-normal text-gray-400">posts</span>
+            <div className="text-xl font-bold text-[#111827] mt-1 flex items-baseline gap-2 flex-wrap">
+              <span>
+                {totalCompletedPosts} <span className="text-xs font-medium text-blue-600">posts</span>
+              </span>
+              <span className="text-gray-300 text-sm">/</span>
+              <span>
+                {totalCompletedVideos} <span className="text-xs font-medium text-violet-600">videos</span>
+              </span>
             </div>
             <p className="text-[11px] text-gray-400 mt-1">Creative deliverables</p>
           </div>
@@ -323,16 +331,27 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       )}
 
       {selectedType === 'designer' && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-2xs">
             <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
-              <span className="font-semibold">Completed Graphic Posts</span>
+              <span className="font-semibold">Completed Posts</span>
               <div className="p-1 rounded-md bg-[#EFF6FF] text-[#2563EB]">
                 <FileText className="h-4 w-4" />
               </div>
             </div>
             <div className="text-2xl font-bold text-[#111827] mt-1">{totalCompletedPosts} Posts</div>
-            <p className="text-[11px] text-gray-400 mt-1">Creative studio output</p>
+            <p className="text-[11px] text-gray-400 mt-1">Graphic post deliverables</p>
+          </div>
+
+          <div className="bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-2xs">
+            <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
+              <span className="font-semibold">Completed Videos</span>
+              <div className="p-1 rounded-md bg-violet-50 text-violet-600">
+                <Video className="h-4 w-4" />
+              </div>
+            </div>
+            <div className="text-2xl font-bold text-[#111827] mt-1">{totalCompletedVideos} Videos</div>
+            <p className="text-[11px] text-gray-400 mt-1">Video / reel deliverables</p>
           </div>
 
           <div className="bg-white p-5 rounded-xl border border-[#E5E7EB] shadow-2xs">
@@ -399,6 +418,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                     <th className="px-5 py-3 text-right">Daily Expenses</th>
                     <th className="px-5 py-3 text-right">Daily Operational Net</th>
                     <th className="px-5 py-3 text-center">Completed Posts</th>
+                    <th className="px-5 py-3 text-center">Completed Videos</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E5E7EB] text-gray-700">
@@ -413,6 +433,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                     const dayPosts = monthPosts
                       .filter((p) => p.date === dateStr)
                       .reduce((acc, curr) => acc + curr.completed_posts, 0);
+                    const dayVideos = monthPosts
+                      .filter((p) => p.date === dateStr)
+                      .reduce((acc, curr) => acc + (curr.completed_videos ?? 0), 0);
 
                     return (
                       <tr key={dateStr} className="hover:bg-gray-50/80 transition-colors">
@@ -437,6 +460,15 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                             <span className="text-gray-300">—</span>
                           )}
                         </td>
+                        <td className="px-5 py-3 text-center whitespace-nowrap">
+                          {dayVideos > 0 ? (
+                            <span className="px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 font-bold text-[11px]">
+                              {dayVideos} videos
+                            </span>
+                          ) : (
+                            <span className="text-gray-300">—</span>
+                          )}
+                        </td>
                       </tr>
                     );
                   })}
@@ -448,6 +480,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                     <td className="px-5 py-3 text-right">{formatLKR(totalExpenses)}</td>
                     <td className="px-5 py-3 text-right">{formatLKR(operationalNet)}</td>
                     <td className="px-5 py-3 text-center">{totalCompletedPosts} posts</td>
+                    <td className="px-5 py-3 text-center">{totalCompletedVideos} videos</td>
                   </tr>
                 </tfoot>
               </table>
@@ -557,7 +590,8 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                   <tr>
                     <th className="px-5 py-3">Date</th>
                     <th className="px-5 py-3">Designer / Creator</th>
-                    <th className="px-5 py-3 text-center">Completed Graphics</th>
+                    <th className="px-5 py-3 text-center">Completed Posts</th>
+                    <th className="px-5 py-3 text-center">Completed Videos</th>
                     <th className="px-5 py-3">Assignment / Deliverable Notes</th>
                   </tr>
                 </thead>
@@ -573,6 +607,11 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                           {item.completed_posts} posts
                         </span>
                       </td>
+                      <td className="px-5 py-3 text-center">
+                        <span className="px-2.5 py-0.5 rounded-full bg-violet-50 text-violet-700 font-bold text-[11px]">
+                          {item.completed_videos ?? 0} videos
+                        </span>
+                      </td>
                       <td className="px-5 py-3 text-gray-600">{item.notes || '—'}</td>
                     </tr>
                   ))}
@@ -582,6 +621,9 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
                     <td colSpan={2} className="px-5 py-3 uppercase">Creative Studio Total</td>
                     <td className="px-5 py-3 text-center font-bold text-[#2563EB]">
                       {totalCompletedPosts} posts
+                    </td>
+                    <td className="px-5 py-3 text-center font-bold text-violet-700">
+                      {totalCompletedVideos} videos
                     </td>
                     <td className="px-5 py-3"></td>
                   </tr>

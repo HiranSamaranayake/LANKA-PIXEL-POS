@@ -56,9 +56,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const monthExpenseTotal = monthExpenses.reduce((acc, curr) => acc + curr.amount, 0);
   const monthNet = monthIncomeTotal - monthExpenseTotal;
 
-  // 3. Today's total completed posts
+  // 3. Today's total completed posts & videos
   const todayPosts = postCounts.filter((p) => p.date === todayStr);
   const todayPostsTotal = todayPosts.reduce((acc, curr) => acc + curr.completed_posts, 0);
+  const todayVideosTotal = todayPosts.reduce((acc, curr) => acc + (curr.completed_videos ?? 0), 0);
 
   // 4. Active staff count
   const activeStaffCount = staffList.filter((s) => s.status === 'Active').length;
@@ -91,7 +92,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               className="inline-flex items-center justify-center gap-1 px-2 sm:px-3 py-2 sm:py-1.5 rounded-xl border border-[#E5E7EB] bg-white hover:bg-gray-50 text-gray-700 font-semibold text-xs transition-colors shadow-2xs"
             >
               <FileText className="h-3.5 w-3.5 shrink-0 text-gray-400" />
-              <span className="truncate">+ Post Count</span>
+              <span className="truncate">+ Post/Video</span>
             </button>
           </div>
         </div>
@@ -186,14 +187,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <p className="text-[10px] text-gray-400 mt-1">Total Inflows − Outflows</p>
           </div>
 
-          {/* Card 7: Today Total Completed Posts */}
+          {/* Card 7: Today Total Completed Posts & Videos */}
           <div className="bg-white p-4 rounded-xl border border-[#E5E7EB] shadow-2xs">
             <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
-              <span className="font-semibold">Today's Posts</span>
+              <span className="font-semibold">Today's Output</span>
               <FileText className="h-3.5 w-3.5 text-[#2563EB]" />
             </div>
-            <div className="text-base sm:text-lg font-bold text-[#111827]">
-              {todayPostsTotal} <span className="text-xs font-normal text-gray-400">posts</span>
+            <div className="text-base sm:text-lg font-bold text-[#111827] flex items-baseline gap-2 flex-wrap">
+              <span>
+                {todayPostsTotal} <span className="text-[11px] font-medium text-blue-600">posts</span>
+              </span>
+              <span className="text-gray-300 text-xs">/</span>
+              <span>
+                {todayVideosTotal} <span className="text-[11px] font-medium text-violet-600">videos</span>
+              </span>
             </div>
             <p className="text-[10px] text-gray-400 mt-1">Studio designers</p>
           </div>
@@ -330,7 +337,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="flex items-center justify-between mb-3">
           <div>
             <h4 className="text-xs font-bold text-[#111827] uppercase tracking-wider">
-              Today's Graphic Post Count per Designer
+              Today's Post & Video Count per Designer
             </h4>
             <p className="text-[11px] text-gray-400">
               Daily completed deliverables logged for {formatDate(todayStr)}
@@ -340,34 +347,42 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             onClick={() => onNavigate('posts')}
             className="text-xs font-semibold text-[#2563EB] hover:underline"
           >
-            Manage All Posts &gt;
+            Manage All &gt;
           </button>
         </div>
 
         {todayPosts.length === 0 ? (
           <div className="p-4 bg-gray-50 rounded-lg text-center text-xs text-gray-500">
-            No designer post counts logged yet for today ({formatDate(todayStr)}).
+            No designer post or video counts logged yet for today ({formatDate(todayStr)}).
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
             {todayPosts.map((post) => (
               <div
                 key={post.id}
-                className="p-3 rounded-lg border border-[#E5E7EB] bg-gray-50/50 flex items-center justify-between"
+                className="p-3 rounded-lg border border-[#E5E7EB] bg-gray-50/50 flex items-center justify-between gap-2"
               >
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs font-bold text-[#111827] truncate">
                     {post.designer_name}
                   </p>
-                  <p className="text-[10px] text-gray-400">
+                  <p className="text-[10px] text-gray-400 truncate">
                     {post.notes || 'Studio Output'}
                   </p>
                 </div>
-                <div className="text-right">
-                  <span className="text-base font-extrabold text-[#2563EB]">
-                    {post.completed_posts}
-                  </span>
-                  <span className="text-[10px] text-gray-400 block">posts</span>
+                <div className="flex items-center gap-2 shrink-0 text-right">
+                  <div>
+                    <span className="text-sm font-extrabold text-[#2563EB]">
+                      {post.completed_posts}
+                    </span>
+                    <span className="text-[9px] text-gray-400 block">posts</span>
+                  </div>
+                  <div className="border-l border-gray-200 pl-2">
+                    <span className="text-sm font-extrabold text-violet-600">
+                      {post.completed_videos ?? 0}
+                    </span>
+                    <span className="text-[9px] text-gray-400 block">videos</span>
+                  </div>
                 </div>
               </div>
             ))}

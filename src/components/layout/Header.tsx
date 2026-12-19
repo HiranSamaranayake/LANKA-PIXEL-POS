@@ -27,7 +27,7 @@ export const Header: React.FC<HeaderProps> = ({
               ? 'Real-time financial performance and company operations summary'
               : currentRole === 'Call Center Operator'
               ? 'Client income inflows and daily receipts summary'
-              : 'Your daily graphic design completed output record',
+              : 'Your daily completed posts and videos record',
         };
       case 'income':
         return {
@@ -36,8 +36,8 @@ export const Header: React.FC<HeaderProps> = ({
         };
       case 'posts':
         return {
-          title: 'Daily Post Count',
-          subtitle: 'Track completed graphic design posts per creative designer',
+          title: 'Daily Posts & Videos',
+          subtitle: 'Track completed graphic design posts and videos per creative designer',
         };
       case 'expenses':
         return {

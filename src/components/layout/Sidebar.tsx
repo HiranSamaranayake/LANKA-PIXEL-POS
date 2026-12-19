@@ -52,7 +52,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
     {
       id: 'posts',
-      label: 'Daily Post Count',
+      label: 'Posts & Videos',
       icon: FileText,
       allowedRoles: ['Admin', 'Designer'],
     },

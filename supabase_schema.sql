@@ -86,17 +86,22 @@ CREATE TABLE IF NOT EXISTS public.expense_records (
 CREATE INDEX IF NOT EXISTS idx_expenses_date ON public.expense_records(date);
 CREATE INDEX IF NOT EXISTS idx_expenses_category ON public.expense_records(category);
 
--- Daily Designer Post Count Table (Completed Posts only; video counts excluded)
+-- Daily Designer Post & Video Count Table (Completed Posts & Videos)
 CREATE TABLE IF NOT EXISTS public.daily_post_counts (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   date DATE NOT NULL,
   designer_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   designer_name TEXT NOT NULL,
   completed_posts INTEGER NOT NULL CHECK (completed_posts >= 0),
+  completed_videos INTEGER NOT NULL DEFAULT 0 CHECK (completed_videos >= 0),
   notes TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT uq_designer_date UNIQUE (date, designer_id)
 );
+
+-- Idempotent migration for existing databases adding completed_videos column
+ALTER TABLE public.daily_post_counts
+  ADD COLUMN IF NOT EXISTS completed_videos INTEGER NOT NULL DEFAULT 0 CHECK (completed_videos >= 0);
 
 CREATE INDEX IF NOT EXISTS idx_post_counts_date ON public.daily_post_counts(date);
 CREATE INDEX IF NOT EXISTS idx_post_counts_designer ON public.daily_post_counts(designer_id);

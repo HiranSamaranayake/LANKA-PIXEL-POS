@@ -36,7 +36,10 @@ export const LogPostModal: React.FC<LogPostModalProps> = ({
       : designers[0]?.id || ''
   );
   const [completedPosts, setCompletedPosts] = useState(
-    editingRecord ? String(editingRecord.completed_posts) : '6'
+    editingRecord ? String(editingRecord.completed_posts) : '0'
+  );
+  const [completedVideos, setCompletedVideos] = useState(
+    editingRecord ? String(editingRecord.completed_videos ?? 0) : '0'
   );
   const [notes, setNotes] = useState(editingRecord?.notes || '');
   const [saving, setSaving] = useState(false);
@@ -47,6 +50,7 @@ export const LogPostModal: React.FC<LogPostModalProps> = ({
       setDate(editingRecord.date);
       setDesignerId(editingRecord.designer_id);
       setCompletedPosts(String(editingRecord.completed_posts));
+      setCompletedVideos(String(editingRecord.completed_videos ?? 0));
       setNotes(editingRecord.notes || '');
     } else {
       setDate(getColomboToday());
@@ -55,7 +59,8 @@ export const LogPostModal: React.FC<LogPostModalProps> = ({
           ? user?.id || ''
           : designers[0]?.id || ''
       );
-      setCompletedPosts('6');
+      setCompletedPosts('0');
+      setCompletedVideos('0');
       setNotes('');
     }
     setErrorMsg(null);
@@ -67,10 +72,17 @@ export const LogPostModal: React.FC<LogPostModalProps> = ({
     e.preventDefault();
     setErrorMsg(null);
 
-    // Validate integer >= 0
-    const count = Number(completedPosts);
-    if (!Number.isInteger(count) || count < 0) {
-      setErrorMsg('Completed posts must be a positive whole number (0, 1, 2, ...). Negative or fractional numbers are not allowed.');
+    // Validate integer >= 0 for both posts and videos
+    const postCount = completedPosts.trim() === '' ? NaN : Number(completedPosts);
+    const videoCount = completedVideos.trim() === '' ? NaN : Number(completedVideos);
+
+    if (!Number.isInteger(postCount) || postCount < 0) {
+      setErrorMsg('Completed posts must be a whole number (0, 1, 2, ...). Negative or fractional numbers are not allowed.');
+      return;
+    }
+
+    if (!Number.isInteger(videoCount) || videoCount < 0) {
+      setErrorMsg('Completed videos must be a whole number (0, 1, 2, ...). Negative or fractional numbers are not allowed.');
       return;
     }
 
@@ -95,7 +107,8 @@ export const LogPostModal: React.FC<LogPostModalProps> = ({
       if (editingRecord && onUpdatePost) {
         await onUpdatePost(editingRecord.id, {
           date,
-          completed_posts: count,
+          completed_posts: postCount,
+          completed_videos: videoCount,
           notes: notes.trim() || undefined,
         });
       } else {
@@ -103,18 +116,19 @@ export const LogPostModal: React.FC<LogPostModalProps> = ({
           date,
           designer_id: targetDesignerId,
           designer_name: selectedName,
-          completed_posts: count,
+          completed_posts: postCount,
+          completed_videos: videoCount,
           notes: notes.trim() || undefined,
         });
       }
       showSuccess(
         editingRecord
-          ? 'Daily post count updated successfully.'
-          : 'Daily post count saved successfully.'
+          ? 'Daily post & video count updated successfully.'
+          : 'Daily post & video count saved successfully.'
       );
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to save daily post count';
+      const msg = err instanceof Error ? err.message : 'Failed to save daily post & video count';
       setErrorMsg(msg);
       showError(msg);
     } finally {
@@ -129,10 +143,10 @@ export const LogPostModal: React.FC<LogPostModalProps> = ({
         <div className="px-5 py-3.5 sm:px-6 sm:py-4 border-b border-[#E5E7EB] flex items-center justify-between shrink-0">
           <div>
             <h3 className="text-sm font-bold text-[#111827]">
-              {editingRecord ? 'Edit Daily Post Count' : 'Log Daily Post Count'}
+              {editingRecord ? 'Edit Daily Posts & Videos' : 'Log Daily Posts & Videos'}
             </h3>
             <p className="text-[11px] text-gray-500">
-              Creative Studio Completed Graphic Posts Entry
+              Creative Studio Completed Posts & Videos Entry
             </p>
           </div>
           <button
@@ -191,25 +205,43 @@ export const LogPostModal: React.FC<LogPostModalProps> = ({
             )}
           </div>
 
-          {/* 3. Completed Posts (Integer >= 0) */}
-          <div>
-            <label className="block text-xs font-semibold text-[#111827] mb-1">
-              Number of Completed Posts *
-            </label>
-            <input
-              type="number"
-              required
-              min="0"
-              step="1"
-              value={completedPosts}
-              onChange={(e) => setCompletedPosts(e.target.value)}
-              placeholder="e.g. 6"
-              className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] text-sm font-bold text-[#111827] focus:outline-none focus:border-[#60A5FA] focus:ring-1 focus:ring-[#60A5FA]"
-            />
-            <span className="text-[10px] text-gray-400 mt-1 block">
-              Only completed graphic designs ready for client delivery (whole numbers only).
-            </span>
+          {/* 3. Completed Posts & Completed Videos (Integers >= 0) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-[#111827] mb-1">
+                Completed Posts *
+              </label>
+              <input
+                type="number"
+                required
+                min="0"
+                step="1"
+                value={completedPosts}
+                onChange={(e) => setCompletedPosts(e.target.value)}
+                placeholder="e.g. 6"
+                className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] text-sm font-bold text-[#111827] focus:outline-none focus:border-[#60A5FA] focus:ring-1 focus:ring-[#60A5FA]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#111827] mb-1">
+                Completed Videos *
+              </label>
+              <input
+                type="number"
+                required
+                min="0"
+                step="1"
+                value={completedVideos}
+                onChange={(e) => setCompletedVideos(e.target.value)}
+                placeholder="e.g. 2"
+                className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] text-sm font-bold text-[#111827] focus:outline-none focus:border-violet-400 focus:ring-1 focus:ring-violet-400"
+              />
+            </div>
           </div>
+          <span className="text-[10px] text-gray-400 -mt-2 block">
+            Only completed graphic posts and videos ready for client delivery (whole numbers only, enter 0 if none).
+          </span>
 
           {/* 4. Notes (Optional) */}
           <div>
@@ -220,7 +252,7 @@ export const LogPostModal: React.FC<LogPostModalProps> = ({
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. Completed 4 posts for Serendib Jewels and 2 posts for Ceylon Tea"
+              placeholder="e.g. Completed 4 posts and 2 reels for Serendib Jewels"
               className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] text-[#111827] placeholder-gray-400 focus:outline-none focus:border-[#60A5FA] focus:ring-1 focus:ring-[#60A5FA]"
             />
           </div>
@@ -239,7 +271,7 @@ export const LogPostModal: React.FC<LogPostModalProps> = ({
               disabled={saving}
               className="px-4 py-2 rounded-lg bg-[#60A5FA] hover:bg-blue-500 text-white font-bold transition-colors shadow-2xs disabled:opacity-50"
             >
-              {saving ? 'Saving...' : editingRecord ? 'Update Count' : 'Log Posts'}
+              {saving ? 'Saving...' : editingRecord ? 'Update Count' : 'Save Entry'}
             </button>
           </div>
         </form>
