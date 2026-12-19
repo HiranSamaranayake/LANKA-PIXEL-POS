@@ -297,6 +297,19 @@ const MainApp: React.FC = () => {
   };
 
   // --- Handlers for Daily Post Count ---
+  const formatPostCountError = (error: { code?: string; message?: string }) => {
+    const rawMsg = error.message || 'Unable to save daily post & video count.';
+    if (
+      (error.code === 'PGRST204' || error.code === '42703') &&
+      rawMsg.toLowerCase().includes('completed_videos')
+    ) {
+      return new Error(
+        "Database update required: the 'completed_videos' column is missing in Supabase. Run the ALTER TABLE migration from supabase_schema.sql in your Supabase SQL Editor, then refresh and try again."
+      );
+    }
+    return new Error(rawMsg);
+  };
+
   const handleLogPost = async (newPost: Omit<DailyPostCount, 'id' | 'created_at'>) => {
     if (supabase) {
       const { data, error } = await supabase
@@ -310,7 +323,7 @@ const MainApp: React.FC = () => {
         .select()
         .single();
 
-      if (error) throw error;
+      if (error) throw formatPostCountError(error);
       if (data) {
         setPostCounts((prev) => {
           const index = prev.findIndex(
@@ -334,7 +347,7 @@ const MainApp: React.FC = () => {
         .update(updates)
         .eq('id', id);
 
-      if (error) throw error;
+      if (error) throw formatPostCountError(error);
       setPostCounts((prev) =>
         prev.map((item) => (item.id === id ? { ...item, ...updates } : item))
       );

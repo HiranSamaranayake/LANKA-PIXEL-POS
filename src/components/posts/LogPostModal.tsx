@@ -95,11 +95,19 @@ export const LogPostModal: React.FC<LogPostModalProps> = ({
       if (found) {
         selectedName = found.full_name;
         targetDesignerId = found.id;
+      } else if (!editingRecord) {
+        setErrorMsg('Please select a designer before saving. If no designers appear, add one in Staff Management first.');
+        return;
       }
     } else {
       // Prevent designer from submitting for someone else
       targetDesignerId = user?.id || '';
       selectedName = profile?.full_name || 'Designer';
+    }
+
+    if (!editingRecord && !targetDesignerId) {
+      setErrorMsg('Unable to identify your account. Please sign out and sign back in.');
+      return;
     }
 
     setSaving(true);
@@ -128,7 +136,17 @@ export const LogPostModal: React.FC<LogPostModalProps> = ({
       );
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to save daily post & video count';
+      let msg = 'Failed to save daily post & video count';
+      if (err instanceof Error && err.message) {
+        msg = err.message;
+      } else if (
+        err &&
+        typeof err === 'object' &&
+        'message' in err &&
+        typeof (err as { message?: unknown }).message === 'string'
+      ) {
+        msg = (err as { message: string }).message;
+      }
       setErrorMsg(msg);
       showError(msg);
     } finally {

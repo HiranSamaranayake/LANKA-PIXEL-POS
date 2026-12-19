@@ -103,6 +103,9 @@ CREATE TABLE IF NOT EXISTS public.daily_post_counts (
 ALTER TABLE public.daily_post_counts
   ADD COLUMN IF NOT EXISTS completed_videos INTEGER NOT NULL DEFAULT 0 CHECK (completed_videos >= 0);
 
+-- Refresh PostgREST schema cache so the API recognizes completed_videos immediately
+NOTIFY pgrst, 'reload schema';
+
 CREATE INDEX IF NOT EXISTS idx_post_counts_date ON public.daily_post_counts(date);
 CREATE INDEX IF NOT EXISTS idx_post_counts_designer ON public.daily_post_counts(designer_id);
 
